@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}Attendance Reports - ESS Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 pt-3">
+    <h3 class="fw-bold m-0"><i class="fas fa-clock me-2 text-info"></i>Attendance Reports</h3>
+    <a href="{% url 'export_attendance_pdf' %}" class="btn btn-outline-info"><i class="fas fa-file-pdf me-2"></i>Export
+        PDF</a>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card glass-card border-0 p-4">
+            <h5 class="fw-bold mb-4">Today's Attendance ({{ today|date:"d M, Y" }})</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Employee</th>
+                            <th>Department</th>
+                            <th>Check In</th>
+                            <th>Check Out</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in today_attendance %}
+                        <tr>
+                            <td class="text-start fw-semibold">
+                                {% if record.employee.get_full_name %}
+                                {{ record.employee.get_full_name }}
+                                {% else %}
+                                {{ record.employee.username }}
+                                {% endif %}
+                            </td>
+                            <td>{{ record.employee.department|default:"-" }}</td>
+                            <td>
+                                {% if record.check_in %}
+                                <span class="text-success fw-bold">{{ record.check_in|time:"h:i A" }}</span>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if record.check_out %}
+                                <span class="text-danger fw-bold">{{ record.check_out|time:"h:i A" }}</span>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if record.status == 'Present' %}
+                                <span class="badge bg-success rounded-pill px-3">Present</span>
+                                {% elif record.status == 'Absent' %}
+                                <span class="badge bg-danger rounded-pill px-3">Absent</span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark rounded-pill px-3">{{ record.status }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="py-5 text-center text-muted">
+                                <i class="fas fa-bed fs-2 mb-3 d-block text-secondary"></i>
+                                No attendance recorded for today yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

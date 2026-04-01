@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}Review Leaves - ESS Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 pt-3">
+    <h3 class="fw-bold m-0"><i class="fas fa-calendar-check me-2 text-warning"></i>Leave Requests</h3>
+</div>
+
+<div class="row g-4 mb-5">
+    <!-- Pending Leaves -->
+    <div class="col-12">
+        <div class="card glass-card border-0 p-4">
+            <h5 class="fw-bold mb-4 text-warning"><i class="fas fa-hourglass-half me-2"></i>Pending Approvals</h5>
+            {% if pending_leaves %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Employee</th>
+                            <th>Leave Type</th>
+                            <th>Duration</th>
+                            <th>Reason</th>
+                            <th>Applied On</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in pending_leaves %}
+                        <tr>
+                            <td class="fw-semibold">
+                                {% if leave.employee.get_full_name %}
+                                {{ leave.employee.get_full_name }}
+                                {% else %}
+                                {{ leave.employee.username }}
+                                {% endif %}
+                            </td>
+                            <td>{{ leave.get_leave_type_display }}</td>
+                            <td>{{ leave.start_date|date:"d M y" }} - {{ leave.end_date|date:"d M y" }}</td>
+                            <td class="text-muted text-wrap" style="max-width: 250px;">{{ leave.reason }}</td>
+                            <td>{{ leave.applied_on|date:"d M y" }}</td>
+                            <td>
+                                <form method="POST" class="d-flex gap-2">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="leave_id" value="{{ leave.id }}">
+                                    <button type="submit" name="action" value="approve"
+                                        class="btn btn-sm btn-success rounded-pill px-3 shadow-sm"><i
+                                            class="fas fa-check me-1"></i>Approve</button>
+                                    <button type="submit" name="action" value="reject"
+                                        class="btn btn-sm btn-outline-danger rounded-pill px-3"><i
+                                            class="fas fa-times me-1"></i>Reject</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4 text-muted">
+                <i class="fas fa-check-circle fs-2 mb-3 text-success"></i>
+                <h6>All caught up! No pending leave requests.</h6>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Leave History -->
+    <div class="col-12">
+        <div class="card glass-card border-0 p-4">
+            <h5 class="fw-bold mb-4">Leave Action History</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Employee</th>
+                            <th>Duration</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in history_leaves %}
+                        <tr>
+                            <td class="text-start fw-semibold">
+                                {% if leave.employee.get_full_name %}
+                                {{ leave.employee.get_full_name }}
+                                {% else %}
+                                {{ leave.employee.username }}
+                                {% endif %}
+                            </td>
+                            <td>{{ leave.start_date|date:"d M y" }} to {{ leave.end_date|date:"d M y" }}</td>
+                            <td>{{ leave.get_leave_type_display }}</td>
+                            <td>
+                                {% if leave.status == 'Approved' %}
+                                <span class="badge bg-success rounded-pill px-3"><i
+                                        class="fas fa-check me-1"></i>Approved</span>
+                                {% else %}
+                                <span class="badge bg-danger rounded-pill px-3"><i
+                                        class="fas fa-times me-1"></i>Rejected</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-muted py-4">No history available.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

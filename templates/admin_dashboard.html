@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}HR Dashboard - ESS Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 pt-3">
+    <h3 class="fw-bold m-0">HR Administrator Dashboard</h3>
+    <div>
+        <a href="{% url 'attendance_reports' %}" class="btn btn-outline-primary me-2"><i
+                class="fas fa-download me-2"></i>Export Report</a>
+        <a href="{% url 'manage_employees' %}" class="btn btn-primary"><i class="fas fa-user-plus me-2"></i>Add
+            Employee</a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Stat Cards -->
+    <div class="col-md-3">
+        <div class="card glass-card border-0 h-100 p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon bg-light-primary me-3">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-1">Total Employees</h6>
+                    <h3 class="fw-bold mb-0">{{ total_employees }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card glass-card border-0 h-100 p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon bg-light-danger me-3">
+                    <i class="fas fa-bed"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-1">On Leave Today</h6>
+                    <h3 class="fw-bold mb-0">{{ on_leave_today }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card glass-card border-0 h-100 p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon bg-light-success me-3">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-1">Present Today</h6>
+                    <h3 class="fw-bold mb-0">{{ present_today }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card glass-card border-0 h-100 p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon bg-warning text-dark me-3" style="background: rgba(255, 193, 7, 0.2) !important;">
+                    <i class="fas fa-envelope-open-text"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-1">Pending Leaves</h6>
+                    <h3 class="fw-bold mb-0">{{ pending_leaves }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-8">
+        <div class="card glass-card border-0 p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold m-0">Recent Leave Requests</h5>
+                <a href="{% url 'review_leaves' %}" class="text-decoration-none">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Employee</th>
+                            <th>Type</th>
+                            <th>Duration</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in recent_leaves %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    {% if leave.employee.profile_picture %}
+                                    <img src="{{ leave.employee.profile_picture.url }}" class="rounded-circle me-2"
+                                        style="width: 32px; height: 32px; object-fit: cover;">
+                                    {% else %}
+                                    <div class="rounded-circle bg-primary text-white d-flex justify-content-center align-items-center me-2"
+                                        style="width: 32px; height: 32px; font-size: 0.8rem;">
+                                        {{ leave.employee.first_name|first|upper }}{{
+                                        leave.employee.last_name|first|upper }}
+                                    </div>
+                                    {% endif %}
+                                    <div>
+                                        <h6 class="mb-0 fw-semibold">
+                                            {% if leave.employee.get_full_name %}
+                                            {{ leave.employee.get_full_name }}
+                                            {% else %}
+                                            {{ leave.employee.username }}
+                                            {% endif %}
+                                        </h6>
+                                        <small class="text-muted">{{ leave.employee.department|default:"-" }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ leave.leave_type }}</td>
+                            <td>{{ leave.start_date|date:"M d" }} - {{ leave.end_date|date:"M d" }}</td>
+                            <td>
+                                {% if leave.status == 'Pending' %}
+                                <span class="badge bg-warning text-dark rounded-pill">Pending</span>
+                                {% elif leave.status == 'Approved' %}
+                                <span class="badge bg-success rounded-pill">Approved</span>
+                                {% else %}
+                                <span class="badge bg-danger rounded-pill">Rejected</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if leave.status == 'Pending' %}
+                                <form method="POST" action="{% url 'review_leaves' %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="leave_id" value="{{ leave.id }}">
+                                    <input type="hidden" name="action" value="approve">
+                                    <button type="submit" class="btn btn-sm btn-success" title="Approve"><i
+                                            class="fas fa-check"></i></button>
+                                </form>
+                                <form method="POST" action="{% url 'review_leaves' %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="leave_id" value="{{ leave.id }}">
+                                    <input type="hidden" name="action" value="reject">
+                                    <button type="submit" class="btn btn-sm btn-danger" title="Reject"><i
+                                            class="fas fa-times"></i></button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted"><i class="fas fa-check-double me-1"></i>Reviewed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">No recent leave requests.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card glass-card border-0 p-4 h-100">
+            <h5 class="fw-bold mb-4">Announcements</h5>
+            <div class="list-group list-group-flush">
+                {% for announcement in recent_announcements %}
+                <div class="list-group-item border-0 px-0 py-3">
+                    <div class="d-flex justify-content-between w-100">
+                        <h6 class="mb-1 fw-bold">{{ announcement.title }}</h6>
+                        <small class="text-muted">{{ announcement.date_posted|timesince }} ago</small>
+                    </div>
+                    <p class="mb-1 text-muted small">{{ announcement.message|truncatewords:20 }}</p>
+                </div>
+                {% empty %}
+                <div class="text-center py-4 text-muted">
+                    <p class="mb-0">No announcements posted yet.</p>
+                </div>
+                {% endfor %}
+            </div>
+            <a href="{% url 'post_announcement' %}" class="btn btn-outline-primary mt-3 w-100">Post New Announcement</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

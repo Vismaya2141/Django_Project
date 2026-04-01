@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Payslips - ESS Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 pt-3">
+    <h3 class="fw-bold m-0"><i class="fas fa-file-invoice-dollar me-2 text-primary"></i>Upload Payslips</h3>
+</div>
+
+<div class="row">
+    <!-- Upload Form -->
+    <div class="col-md-5 mb-4">
+        <div class="card glass-card border-0 p-4 h-100">
+            <h5 class="fw-bold mb-4">Upload New Payslip</h5>
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Employee</label>
+                    {{ form.employee }}
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Month</label>
+                        {{ form.month }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Year</label>
+                        {{ form.year }}
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Payslip PDF</label>
+                    {{ form.pdf_file }}
+                </div>
+                <button type="submit" class="btn btn-primary w-100"><i class="fas fa-upload me-2"></i>Upload
+                    Payslip</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Recent Uploads -->
+    <div class="col-md-7 mb-4">
+        <div class="card glass-card border-0 p-4 h-100">
+            <h5 class="fw-bold mb-4">Recently Uploaded Payslips</h5>
+            <div class="list-group list-group-flush">
+                {% for payslip in recent_payslips %}
+                <div class="list-group-item d-flex justify-content-between align-items-center px-0 bg-transparent">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-light-primary text-primary rounded d-flex justify-content-center align-items-center me-3"
+                            style="width: 45px; height: 45px;">
+                            <i class="fas fa-file-pdf"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-0 fw-bold">
+                                {% if payslip.employee.get_full_name %}
+                                {{ payslip.employee.get_full_name }}
+                                {% else %}
+                                {{ payslip.employee.username }}
+                                {% endif %}
+                            </h6>
+                            <small class="text-muted">{{ payslip.get_month_display }} {{ payslip.year }}</small>
+                        </div>
+                    </div>
+                    <a href="{{ payslip.pdf_file.url }}" class="btn btn-sm btn-outline-primary" target="_blank"
+                        title="View"><i class="fas fa-eye"></i></a>
+                </div>
+                {% empty %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-folder-open fs-2 mb-3 text-secondary"></i>
+                    <p>No payslips uploaded yet.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

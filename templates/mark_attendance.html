@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}Mark Attendance - ESS Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 pt-3">
+    <h3 class="fw-bold m-0"><i class="fas fa-clock me-2 text-primary"></i>Attendance Management</h3>
+</div>
+
+<div class="row g-4">
+    <!-- Today's Attendance -->
+    <div class="col-md-5">
+        <div class="card glass-card border-0 p-4 text-center h-100">
+            <h5 class="fw-bold mb-3">Today's Attendance</h5>
+            <div class="display-4 fw-bold text-primary mb-3" id="live-clock">00:00:00</div>
+            <p class="text-muted mb-4">{{ today|date:"l, d F Y" }}</p>
+
+            <form method="POST" action="{% url 'mark_attendance' %}" class="d-grid gap-3">
+                {% csrf_token %}
+                {% if not attendance.check_in %}
+                <div class="alert alert-info border-0 shadow-sm" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>You have not checked in yet today.
+                </div>
+                <button type="submit" name="action" value="check_in" class="btn btn-primary btn-lg rounded-pill shadow">
+                    <i class="fas fa-sign-in-alt me-2"></i>Check In
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-lg rounded-pill" disabled>
+                    <i class="fas fa-sign-out-alt me-2"></i>Check Out
+                </button>
+                {% elif not attendance.check_out %}
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Checked In At:</span>
+                    <span class="fw-bold text-success">{{ attendance.check_in|time:"h:i A" }}</span>
+                </div>
+                <div class="alert alert-warning border-0 shadow-sm" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Don't forget to check out before leaving.
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-lg rounded-pill" disabled>
+                    <i class="fas fa-check-circle me-2"></i>Checked In
+                </button>
+                <button type="submit" name="action" value="check_out"
+                    class="btn btn-warning btn-lg rounded-pill shadow">
+                    <i class="fas fa-sign-out-alt me-2"></i>Check Out
+                </button>
+                {% else %}
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Checked In At:</span>
+                    <span class="fw-bold text-success">{{ attendance.check_in|time:"h:i A" }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Checked Out At:</span>
+                    <span class="fw-bold text-danger">{{ attendance.check_out|time:"h:i A" }}</span>
+                </div>
+                <div class="alert alert-success border-0 shadow-sm" role="alert">
+                    <i class="fas fa-check-double me-2"></i>Your attendance for today is successfully recorded.
+                </div>
+                <button type="button" class="btn btn-success btn-lg rounded-pill" disabled>
+                    <i class="fas fa-calendar-check me-2"></i>Attendance Completed
+                </button>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <!-- Attendance History -->
+    <div class="col-md-7">
+        <div class="card glass-card border-0 p-4 h-100">
+            <h5 class="fw-bold mb-4">Recent Attendance History</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Check In</th>
+                            <th>Check Out</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in history|slice:":10" %}
+                        <tr>
+                            <td class="fw-semibold">{{ record.date|date:"d M, Y" }}</td>
+                            <td>
+                                {% if record.check_in %}
+                                <span class="text-success fw-bold">
+                                    <i class="fas fa-arrow-right me-1 small"></i>
+                                    {{ record.check_in|time:"h:i A" }}
+                                </span>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if record.check_out %}
+                                <span class="text-danger fw-bold">
+                                    <i class="fas fa-arrow-left me-1 small"></i>
+                                    {{ record.check_out|time:"h:i A" }}
+                                </span>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if record.status == 'Present' %}
+                                <span class="badge bg-success rounded-pill px-3">{{ record.status }}</span>
+                                {% elif record.status == 'Half-Day' %}
+                                <span class="badge bg-warning text-dark rounded-pill px-3">{{ record.status }}</span>
+                                {% else %}
+                                <span class="badge bg-danger rounded-pill px-3">{{ record.status }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-muted py-4">No attendance history available.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function updateLiveClock() {
+        const now = new Date();
+        const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('live-clock').textContent = timeString;
+    }
+    setInterval(updateLiveClock, 1000);
+    updateLiveClock();
+</script>
+{% endblock %}
